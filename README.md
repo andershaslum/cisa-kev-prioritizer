@@ -1,2 +1,2 @@
 # cisa-kev-prioritizer
-Mitt mini-projekt i kursen AS20-AS2026
+My mini-project in the course Applied Script (AS20-AS2026).
