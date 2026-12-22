@@ -4,6 +4,9 @@ import argparse
 import sys
 import os
 import re
+import urllib.request
+import urllib.error
+import json
 
 def check_environment():
     """Verify the Python environment meets project requirements."""
@@ -44,7 +47,41 @@ def load_cves_from_file(file_path):
 
     return cves
 
+def fetch_kev_catalog():
+    """Downloads and returns the CISA KEV JSON catalog."""
+    url = "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json"
+    try:
+        with urllib.request.urlopen(url, timeout=10) as response:
+            data = json.load(response)
+            return {item['cveID']: item for item in data.get('vulnerabilities', [])}
+    except urllib.error.URLError as e:
+        print(f"Error: Failed to connect to CISA KEV catalog: {e}", file=sys.stderr)
+        sys.exit(1)
+    except (json.JSONDecodeError, KeyError) as e:
+        print(f"Error: Failed to parse CISA KEV catalog: {e}", file=sys.stderr)
+        sys.exit(1)
+
+def match_cves(local_cves, kev_data):
+    """Matches local CVEs against the KEV catalog and prints results."""
+    found = False
+    for cve in sorted(local_cves):
+        if cve in kev_data:
+            found = True
+            kev_entry = kev_data[cve]
+            print(f"MATCH: {cve}")
+            print(f"  Project: {kev_entry.get('vendorProject')}")
+            print(f"  Product: {kev_entry.get('product')}")
+            print(f"  Vulnerability Name: {kev_entry.get('vulnerabilityName')}")
+            print(f"  Date Added: {kev_entry.get('dateAdded')}")
+            print(f"  Due Date: {kev_entry.get('dueDate')}")
+            print(f"  Required Action: {kev_entry.get('requiredAction')}")
+            print("-" * 20)
+    
+    if not found:
+        print("No matches found in the CISA KEV catalog.")
+
 def main():
+
     """Main CLI entry point."""
     check_environment()
 
@@ -65,9 +102,9 @@ def main():
 
     if args.file:
         cves = load_cves_from_file(args.file)
-        print(f"Loaded {len(cves)} unique CVE(s):")
-        for cve in sorted(cves):
-            print(cve)
+        print("Fetching CISA KEV catalog...")
+        kev_data = fetch_kev_catalog()
+        match_cves(cves, kev_data)
     else:
         # Keep existing behavior if needed or handle as an error if file is required
         print("Error: The --file argument is required.", file=sys.stderr)
