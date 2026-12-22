@@ -7,6 +7,7 @@ import re
 import urllib.request
 import urllib.error
 import json
+import csv
 
 def check_environment():
     """Verify the Python environment meets project requirements."""
@@ -61,24 +62,58 @@ def fetch_kev_catalog():
         print(f"Error: Failed to parse CISA KEV catalog: {e}", file=sys.stderr)
         sys.exit(1)
 
-def match_cves(local_cves, kev_data):
-    """Matches local CVEs against the KEV catalog and prints results."""
-    found = False
-    for cve in sorted(local_cves):
-        if cve in kev_data:
-            found = True
-            kev_entry = kev_data[cve]
-            print(f"MATCH: {cve}")
-            print(f"  Project: {kev_entry.get('vendorProject')}")
-            print(f"  Product: {kev_entry.get('product')}")
-            print(f"  Vulnerability Name: {kev_entry.get('vulnerabilityName')}")
-            print(f"  Date Added: {kev_entry.get('dateAdded')}")
-            print(f"  Due Date: {kev_entry.get('dueDate')}")
-            print(f"  Required Action: {kev_entry.get('requiredAction')}")
-            print("-" * 20)
+def export_results(matched_data, output_path):
+    """Exports matched results to a CSV or TXT file."""
+    ext = os.path.splitext(output_path)[1].lower()
     
-    if not found:
-        print("No matches found in the CISA KEV catalog.")
+    try:
+        if ext == '.csv':
+            with open(output_path, 'w', newline='', encoding='utf-8') as f:
+                writer = csv.DictWriter(f, fieldnames=['cveID', 'vendorProject', 'product', 'dueDate', 'requiredAction'])
+                writer.writeheader()
+                for item in matched_data:
+                    writer.writerow({
+                        'cveID': item['cveID'],
+                        'vendorProject': item['vendorProject'],
+                        'product': item['product'],
+                        'dueDate': item['dueDate'],
+                        'requiredAction': item['requiredAction']
+                    })
+        elif ext == '.txt':
+            with open(output_path, 'w', encoding='utf-8') as f:
+                f.write(f"{'CVE ID':<15} | {'Vendor/Product':<25} | {'Due Date':<12} | {'Required Action'}\n")
+                f.write("-" * 80 + "\n")
+                for item in matched_data:
+                    f.write(f"{item['cveID']:<15} | {item['vendorProject'][:20]+'/'+item['product'][:20]:<25} | {item['dueDate']:<12} | {item['requiredAction']}\n")
+        else:
+            print(f"Error: Unsupported file extension '{ext}'. Use .csv or .txt.", file=sys.stderr)
+            sys.exit(1)
+    except (IOError, PermissionError) as e:
+        print(f"Error: Failed to write to '{output_path}': {e}", file=sys.stderr)
+        sys.exit(1)
+    print(f"Results successfully saved to {output_path}")
+
+def match_cves(local_cves, kev_data, output_file=None):
+    """Matches local CVEs against the KEV catalog, sorts them, and displays/exports results."""
+    matches = []
+    for cve in local_cves:
+        if cve in kev_data:
+            matches.append(kev_data[cve])
+    
+    # Sort by dueDate ascending
+    matches.sort(key=lambda x: x['dueDate'])
+    
+    # Print table to terminal
+    print(f"{'CVE ID':<15} | {'Vendor/Product':<25} | {'Due Date':<12} | {'Required Action'}")
+    print("-" * 80)
+    for item in matches:
+        print(f"{item['cveID']:<15} | {item.get('vendorProject', '')[:10]}/{item.get('product', '')[:10]:<10} | {item['dueDate']:<12} | {item['requiredAction'][:30]}")
+    
+    print(f"\nSummary: Scanned {len(local_cves)} unique CVEs, found {len(matches)} active KEV matches.")
+    
+    if output_file:
+        export_results(matches, output_file)
+        sys.exit(0)
 
 def main():
 
@@ -97,6 +132,10 @@ def main():
         "--file",
         help="Path to the local CVE file for processing."
     )
+    parser.add_argument(
+        "-o", "--output",
+        help="Path to save the prioritized results (supports .csv or .txt)."
+    )
 
     args = parser.parse_args()
 
@@ -104,7 +143,7 @@ def main():
         cves = load_cves_from_file(args.file)
         print("Fetching CISA KEV catalog...")
         kev_data = fetch_kev_catalog()
-        match_cves(cves, kev_data)
+        match_cves(cves, kev_data, args.output)
     else:
         # Keep existing behavior if needed or handle as an error if file is required
         print("Error: The --file argument is required.", file=sys.stderr)
