@@ -81,10 +81,10 @@ def export_results(matched_data, output_path):
                     })
         elif ext == '.txt':
             with open(output_path, 'w', encoding='utf-8') as f:
-                f.write(f"{'CVE ID':<15} | {'Vendor/Product':<25} | {'Due Date':<12} | {'Required Action'}\n")
+                f.write(f"{'CVE ID':<15} | {'Vendor':<12} | {'Product':<12} | {'Due Date':<12} | {'Required Action'}\n")
                 f.write("-" * 80 + "\n")
                 for item in matched_data:
-                    f.write(f"{item['cveID']:<15} | {item['vendorProject'][:20]+'/'+item['product'][:20]:<25} | {item['dueDate']:<12} | {item['requiredAction']}\n")
+                    f.write(f"{item['cveID']:<15} | {item['vendorProject'][:20]:<10} | {item['product'][:20]:<10} | {item['dueDate']:<12} | {item['requiredAction']}\n")
         else:
             print(f"Error: Unsupported file extension '{ext}'. Use .csv or .txt.", file=sys.stderr)
             sys.exit(1)
@@ -104,10 +104,10 @@ def match_cves(local_cves, kev_data, output_file=None):
     matches.sort(key=lambda x: x['dueDate'])
     
     # Print table to terminal
-    print(f"{'CVE ID':<15} | {'Vendor/Product':<25} | {'Due Date':<12} | {'Required Action'}")
+    print(f"{'CVE ID':<15} | {'Vendor':<6} | {'Product':<7} | {'Due Date':<12} | {'Required Action'}")
     print("-" * 80)
     for item in matches:
-        print(f"{item['cveID']:<15} | {item.get('vendorProject', '')[:10]}/{item.get('product', '')[:10]:<10} | {item['dueDate']:<12} | {item['requiredAction'][:30]}")
+        print(f"{item['cveID']:<15} | {item.get('vendorProject', '')[:10]} | {item.get('product', '')[:10]:<10} | {item['dueDate']:<12} | {item['requiredAction'][:30]}")
     
     print(f"\nSummary: Scanned {len(local_cves)} unique CVEs, found {len(matches)} active KEV matches.")
     
