@@ -69,12 +69,12 @@ def export_results(matched_data, output_path):
     try:
         if ext == '.csv':
             with open(output_path, 'w', newline='', encoding='utf-8') as f:
-                writer = csv.DictWriter(f, fieldnames=['cveID', 'vendorProject', 'product', 'dueDate', 'requiredAction'])
+                writer = csv.DictWriter(f, fieldnames=['cveID', 'vendor', 'product', 'dueDate', 'requiredAction'])
                 writer.writeheader()
                 for item in matched_data:
                     writer.writerow({
                         'cveID': item['cveID'],
-                        'vendorProject': item['vendorProject'],
+                        'vendor': item['vendorProject'],
                         'product': item['product'],
                         'dueDate': item['dueDate'],
                         'requiredAction': item['requiredAction']
