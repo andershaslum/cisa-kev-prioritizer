@@ -88,6 +88,13 @@ When an output file is used, the tool prints `Results successfully saved to <pat
 
 All error messages are written to stderr. Successful execution (with or without export) exits `0`.
 
+## Agent Skills
+
+This repository includes OpenCode Agent Skills in `.opencode/skills/`:
+
+- `commit-message` (`.opencode/skills/commit-message/SKILL.md`): Reads the staged diff and proposes a Conventional Commits message in English for human approval before committing.
+- `security-review` (`.opencode/skills/security-review/SKILL.md`): Reviews selected code changes for security, privacy, and `AGENTS.md` compliance, reports findings by severity with safe fix examples, and ends with human-run verification commands.
+
 ## Demo
 
 ![Demo of CISA KEV Prioritizer](demo.png)
