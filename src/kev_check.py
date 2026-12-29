@@ -51,8 +51,12 @@ def load_cves_from_file(file_path):
 def fetch_kev_catalog():
     """Downloads and returns the CISA KEV JSON catalog."""
     url = "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json"
+    # Allow only HTTPS to prevent unexpected schemes such as file:// (B310).
+    if not url.startswith("https://"):
+        print("Error: Only HTTPS URLs are allowed.", file=sys.stderr)
+        sys.exit(1)
     try:
-        with urllib.request.urlopen(url, timeout=10) as response:
+        with urllib.request.urlopen(url, timeout=10) as response:  # nosec B310
             data = json.load(response)
             return {item['cveID']: item for item in data.get('vulnerabilities', [])}
     except urllib.error.URLError as e:
